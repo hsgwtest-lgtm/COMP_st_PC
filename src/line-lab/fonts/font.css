@@ -1,0 +1,5 @@
+/* 画面に出る文字だけを抜き出したフォント。作り直し方は tools/build-fonts.py
+   Kosugi Maru: Apache License 2.0 ／ BIZ UDPGothic: SIL Open Font License 1.1（同じフォルダの LICENSE を参照） */
+@font-face{font-family:"Kosugi Maru";font-style:normal;font-weight:400;font-display:swap;src:url(./kosugi-maru-400.woff2) format("woff2")}
+@font-face{font-family:"BIZ UDPGothic";font-style:normal;font-weight:400;font-display:swap;src:url(./biz-udpgothic-400.woff2) format("woff2")}
+@font-face{font-family:"BIZ UDPGothic";font-style:normal;font-weight:700;font-display:swap;src:url(./biz-udpgothic-700.woff2) format("woff2")}
