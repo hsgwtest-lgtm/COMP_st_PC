@@ -1,0 +1,18 @@
+{
+  "name": "PLC実験室",
+  "short_name": "PLC実験室",
+  "description": "3Dの実験室で設備に触りながら、PLCとラダーを学ぶシミュレーター。自分で組んだラダーのとおりに、6軸ロボットやコンベアが動きます。",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1f6a53",
+  "theme_color": "#1c6650",
+  "lang": "ja",
+  "categories": ["education", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

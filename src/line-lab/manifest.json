@@ -1,0 +1,18 @@
+{
+  "name": "ライン実験室",
+  "short_name": "ライン実験室",
+  "description": "3Dの工場で、人と機械の仕事を組みかえて、決められた数をつくるパズル。詰まりを見つけて流れをよくしながら、生産ラインの作り方を基礎から学べます。全15ターム。",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1f6a53",
+  "theme_color": "#1c6650",
+  "lang": "ja",
+  "categories": ["education", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

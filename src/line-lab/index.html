@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ライン実験室</title>
+<meta name="description" content="3Dの工場で、人と機械の仕事を組みかえて、決められた数をつくるパズル。詰まりを見つけて流れをよくしながら、生産ラインの作り方を基礎から学べます。全15ターム。">
+<meta name="theme-color" content="#1c6650" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c2822" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ライン実験室">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ライン実験室">
+<meta property="og:description" content="分けて、並べて、流す。詰まりを解くと、ラインが一気に動き出す">
+<meta property="og:url" content="https://hsgwtest-lgtm.github.io/information/line-lab/">
+<meta property="og:image" content="https://hsgwtest-lgtm.github.io/information/line-lab/icons/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="preload" href="./fonts/kosugi-maru-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./fonts/font.css">
+<link rel="stylesheet" href="../compj/base.css">
+<link rel="stylesheet" href="./css/app.css">
+<script src="./version.js"></script>
+<script>
+/* 起動でつまずいたら、黙って止まらずに理由を出す */
+addEventListener('error',function(e){var m=document.getElementById('bootmsg');if(m)m.textContent=(e.message?'起動できませんでした：'+e.message:'部品を読み込めませんでした。通信を確かめて、開き直してください')},true);
+</script>
+<script defer src="../compj/three.min.js"></script>
+<script defer src="../compj/kit.js"></script>
+<script defer src="../compj/dim.js"></script>
+<script defer src="../compj/stations.js"></script>
+<script defer src="../compj/stations2.js"></script>
+<script defer src="../compj/room.js"></script>
+<script defer src="../compj/parts.js"></script>
+<script defer src="../compj/world.js"></script>
+<script defer src="../compj/store.js"></script>
+<script defer src="../compj/audio.js"></script>
+<script defer src="../compj/shell.js"></script>
+<script defer src="./js/sim.js"></script>
+<script defer src="./js/puz.js"></script>
+<script defer src="./js/goods.js"></script>
+<script defer src="./js/lineset.js"></script>
+<script defer src="./js/cellset.js"></script>
+<script defer src="./js/shopset.js"></script>
+<script defer src="./js/floor.js"></script>
+<script defer src="./js/edit.js"></script>
+<script defer src="./js/play.js"></script>
+<script defer src="./js/figures.js"></script>
+<script defer src="./js/terms1.js"></script>
+<script defer src="./js/terms2.js"></script>
+<script defer src="./js/terms3.js"></script>
+<script defer src="./js/reference.js"></script>
+<script defer src="./js/own.js"></script>
+<script defer src="./js/app.js"></script>
+</head>
+<body>
+<div id="boot"><div><p class="plate">ライン実験室</p><p id="bootmsg">設備を運び込んでいます</p><div class="bar"><i id="bootbar"></i></div></div></div>
+<canvas id="gl" tabindex="0" aria-label="工場の3D表示。触れた所へ近づきます"></canvas>
+<div id="pins"></div>
+<header id="top">
+  <button type="button" id="back" hidden><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8"/></svg><span>工場</span></button>
+  <h1 class="plate" id="brand">ライン実験室<small id="ver"></small></h1>
+  <div class="tr">
+    <button type="button" id="run" aria-pressed="true"><i></i><span>RUN</span></button>
+    <button type="button" id="snd" aria-label="音"></button>
+  </div>
+</header>
+<p id="hint">触りたいものをタップ</p>
+<nav id="dock"></nav>
+<main id="sheet" hidden>
+  <button type="button" id="grab" aria-label="パネルの高さを変える"><i></i></button>
+  <div id="view"></div>
+</main>
+<div id="modal" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

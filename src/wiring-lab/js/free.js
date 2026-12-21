@@ -1,0 +1,66 @@
+/* 自由配線：機器を選んで盤にのせ、好きなように線を張って動かす。できた配線は図面と配線表になる */
+(function (G) {
+'use strict';
+const X = G.SHELL, { V, $, $$, el, esc, icon, clamp } = X, Z = G.PUZ, { split, mark, TY } = G.NET, snd = () => G.SND, MAXS = 30, MAXW = 9.6, S = () => X.S;
+const POW = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v8M6.8 6.6a7.6 7.6 0 1010.4 0"/></svg>';
+/* のせられる機器 [種類, 変種, 呼び名, 色を選ぶか, 名前のはじめの値] */
+const KIT = [
+  [['PB', 'a', '押しボタン（a接点）', 1, '起動'], ['PB', 'b', '押しボタン（b接点）', 1, '停止'], ['PB', 'ab', '押しボタン（a・b両方）', 1, ''], ['SS', '', '入切スイッチ', 0, ''], ['SW', '', '3路スイッチ', 0, ''], ['ES', 'b', '非常停止', 0, '非常停止'], ['PH', 'npn', 'センサ（NPN）', 0, 'NPN'], ['PH', 'pnp', 'センサ（PNP）', 0, 'PNP']],
+  [['R', '', 'リレー', 0, ''], ['T', '3', 'タイマ', 0, '']],
+  [['L', '', 'ランプ', 2, ''], ['BZ', '', 'ブザー', 0, ''], ['M', 'd', '直流モーター', 0, ''], ['CV+LS', '', 'コンベア＋リミットスイッチ', 0, ''], ['CV+PH', 'npn', 'コンベア＋センサ（NPN）', 0, '']]
+], ROW = ['操作する物', 'しくみ', '動く物'], PCOL = ['g', 'r', 'y', 'w', 'b'], CN = { g: '緑', r: '赤', y: '黄', w: '白', b: '青' }, LIM = [5, 2, 4];
+const w0 = t => { const d = Z.dev(t); return G.ROUTE.FORM[d.ty](d).w; }, width = r => r.reduce((a, t, i) => a + w0(t) + (i ? 0.5 : 0), 0), idOf = t => t.split(':')[0];
+const SAMPLE = [
+  { n: '空の盤', rows: [['PB1:a:起動:g', 'PB2:b:停止:r'], ['R1', 'R2'], ['L1::運転:g', 'L2::停止:r']], w: '' },
+  { n: '見本　自己保持', rows: [['PB1:a:起動:g', 'PB2:b:停止:r'], ['R1'], ['L1::運転:g']], w: 'P-PB2.1 PB2.2-PB1.3 PB1.4-R1.14 R1.13-N PB1.3-R1.9 R1.5-R1.14 P-R1.12 R1.8-L1.X1 L1.X2-N' },
+  { n: '見本　点滅', rows: [['SS1::入切'], ['T1:1', 'T2:1'], ['L1::注意:y']], w: 'P-SS1.3 SS1.4-T2.9 T2.1-T1.14 T1.13-N T2.9-T1.9 T1.5-T2.14 T2.13-T1.13 T1.5-L1.X1 L1.X2-N' },
+  { n: '見本　箱が着いたら止まる', rows: [['PB1:a:起動:g'], ['R1'], ['CV1::コンベア', 'LS1::端']], w: 'P-LS1.COM LS1.NC-PB1.3 PB1.4-R1.14 R1.13-N PB1.3-R1.9 R1.5-R1.14 P-R1.12 R1.8-CV1.p CV1.m-N' }
+];
+/* 保存した形 → 実習と同じ設定 */
+function model(r) {
+  const rows = r.rows.filter(q => q.length), one = rows.length === 1, m = { id: 'own', title: r.n, rows: rows.map(q => q.join(' ')).join('|'), p: one ? 2 : 4, n: one ? 2 : 4, own: 1 }, third = r.rows[2].map(idOf), cv = third.indexOf('CV1'); if (cv >= 0 && third[cv + 1]) m.link = { [third[cv + 1]]: 'CV1' }; Z.conf(m, []); const g = rows.length - (one ? 0 : 1) + (one ? 0 : 0); m.B = G.ROUTE.place(m.L, m.p, m.n, Array.from({ length: Math.max(1, g + 1) }, () => 2.0)); return m;
+}
+const good = (m, w) => { const n = {}; return (w || []).map(q => ({ a: q[0], b: q[1] })).filter(q => { if (!m.B.T[q.a] || !m.B.T[q.b] || q.a === q.b) return false; if ((n[q.a] || 0) >= 2 || (n[q.b] || 0) >= 2) return false; n[q.a] = (n[q.a] || 0) + 1; n[q.b] = (n[q.b] || 0) + 1; return true; }); };
+const fromText = r => { const m = model(r); return G.ROUTE.tidy(m.B, Z.wires(r.w, m)).map(w => [w.a, w.b]); };
+
+/* ================= 一覧 ================= */
+V.free = () => {
+  const v = X.page(0.6, 'pc'), b = v.sc, L = S().d.slots; b.innerHTML = X.head('自由配線') + '<p class="lead0">機器を選んで盤にのせ、好きなように線を張れます。配線は自動で図面になり、配線表も取り出せます。</p>'; const open = r => { if (!X.lab) { X.toast('この端末では3D表示を使えないため、盤を出せません', 1); return; } X.go('rig', { r }); };
+  const add = r => { if (L.length >= MAXS) { X.toast(`保存できるのは${MAXS}個までです。使わない盤を消してください`, 1); snd().bad(); return; } L.unshift(r); S().save(); open(r); };
+  if (L.length) { const o = el(`<div class="sl2">${L.map((r, i) => `<div><button type="button" data-o="${i}"><b>${esc(r.n || '名前なし')}</b><small>機器${r.rows.flat().length}台・線${(r.w || []).length}本</small></button><button type="button" data-d="${i}" aria-label="${esc(r.n)}を消す">${icon('trash')}</button></div>`).join('')}</div>`); $$('[data-o]', o).forEach(q => { q.onclick = () => { snd().wake(); snd().click(); open(L[+q.dataset.o]); }; }); $$('[data-d]', o).forEach(q => { q.onclick = () => { const i = +q.dataset.d; snd().click(); X.modal(`<h2>消しますか</h2><p>「${esc(L[i].n || '名前なし')}」を消します。元に戻せません。</p><div class="row"><button type="button" class="btn sec" data-close>やめる</button><button type="button" class="btn stop" id="ok">消す</button></div>`, z => { $('#ok', z).onclick = () => { L.splice(i, 1); S().save(); X.modal(); X.go('free', {}, { rep: 1 }); }; }); }; }); b.append(el('<h3>保存した盤</h3>'), o); }
+  b.append(el(`<h3>${L.length ? '新しく作る' : '作る'}</h3>`), X.menu(SAMPLE.map((r, i) => [i ? 'cube' : 'plus', r.n, i ? '' : 'ボタン2つ、リレー2つ、ランプ2つから始めます。機器はあとで変えられます', () => add({ n: i ? r.n.replace('見本　', '') : `盤 ${L.length + 1}`, rows: r.rows.map(q => q.slice()), w: fromText(r) })]))); return v;
+};
+
+/* ================= 盤の画面 ================= */
+V.rig = p => {
+  const r = p.r, m = model(r), view = $('#view'), W0 = good(m, r.w); if (G.APP.floor) G.APP.floor.mode = 'play'; view.innerHTML = `<div class="lhead"><h2><button type="button" class="nmb">${esc(r.n || '名前なし')}</button></h2><button type="button" class="ic" data-a="menu" aria-label="そのほか">${icon('more')}</button><button type="button" class="ic" data-a="undo" aria-label="元に戻す">${icon('undo')}</button></div><div class="box"><div class="pt"><div class="seg sg3"><button type="button">図面</button><button type="button">テスター</button><button type="button">機器</button></div></div><div class="pane"></div></div><div class="lfoot"><button type="button" class="btn pwb" data-a="pow" aria-pressed="false">${POW}<span>電源を入れる</span></button></div>`;
+  const act = q => $(`[data-a="${q}"]`, view), pane = $('.pane', view), tabs = $$('.sg3 button', view); let tab = p.tab == null ? 0 : p.tab, up = p.tab != null || X.wide ? 1 : 0, sch = null, mt = '', wd = X.wide;
+  const rig = new G.Rig({ conf: W => Z.conf(m, W), L: m.B, W: W0, fix: [], edit: W => { r.w = W.map(w => [w.a, w.b]); S().save(); if (tab < 1) draw(); }, state: () => state(), trip: q => { X.toast(q.rev ? `${q.rev}の13番と14番が逆です。ブレーカーが落ちました` : 'ショートしました。赤く光る所が、電気の通った道です', 1); state(); }, probe: () => meter(1) });
+  const cur1 = { cam: 'bench/play', h: 0.36, min: 0.2 }; function fit(v) { if (v != null) up = v; if (X.wide) up = 1; const H = innerHeight, q = s => { const e = $(s, view); return e ? e.offsetHeight : 0; }, lo = 20 + q('.lhead') + q('.pt') + q('.lfoot'); cur1.min = clamp(lo / H, 0.2, 0.6); cur1.h = clamp((lo + (up ? 150 : 0)) / H, 0.2, 0.62); view.classList.toggle('low', !up); if (X.cur === cur1) X.ratio(cur1.h); }
+  function state() { if (!rig) return; const o = rig.S, b = act('pow'); b.setAttribute('aria-pressed', !!o.on); b.classList.toggle('trp', !!o.trip); $('span', b).textContent = o.trip ? 'ブレーカーを入れ直す' : o.on ? '電源を切る' : '電源を入れる'; act('undo').disabled = !rig.hist.length; }
+  function draw() {
+    tabs.forEach((b, i) => { b.classList.toggle('on', !!up && i === tab); b.setAttribute('aria-pressed', !!up && i === tab); }); pane.textContent = ''; sch = null;
+    if (tab === 0) { sch = G.SCH.draw(rig.S, { min: 280 }); pane.append(sch.el); }
+    if (tab === 1) { pane.append(G.PLAY.tester(rig, () => meter(1))); meter(1); }
+    if (tab === 2) parts();
+  }
+  function meter(f) { if (tab === 1) mt = G.PLAY.meter(rig, pane, f, mt); }
+  /* 機器の入れかえ */
+  const reload = () => { r.w = good(model(r), rig.W.map(w => [w.a, w.b])).map(w => [w.a, w.b]); S().save(); X.go('rig', { r, tab: 2 }, { rep: 1 }); };
+  function parts() {
+    r.rows.forEach((R, k) => { const o = el(`<div class="prow"><b>${ROW[k]}</b><div></div></div>`), c = o.lastChild; R.forEach((t, i) => { if (i && /^(LS|PH)/.test(t) && /^CV/.test(R[i - 1])) return; const d = Z.dev(t), e = el(`<button type="button" class="pchip"><i class="c-${d.col || 'n'}"></i>${esc(d.id)}${d.nm ? `<small>${esc(d.nm)}</small>` : d.ty === 'T' ? `<small>${d.set}秒</small>` : ''}</button>`); e.onclick = () => { snd().click(); edit(k, i); }; c.append(e); }); const a = el(`<button type="button" class="pchip add">${icon('plus')}足す</button>`); a.onclick = () => { snd().click(); choose(k); }; if (R.length < LIM[k]) c.append(a); pane.append(o); });
+  }
+  const free = pre => { const u = new Set(r.rows.flat().map(idOf)); let n = 1; while (u.has(pre + n)) n++; return pre + n; };
+  function choose(k) { X.modal(`<h2>${ROW[k]}を足す</h2><div class="menu">${KIT[k].map((q, i) => `<button type="button" data-i="${i}">${icon('plus')}<span><b>${esc(q[2])}</b></span></button>`).join('')}</div><div class="row"><button type="button" class="btn sec" data-close>やめる</button></div>`, b => { $$('[data-i]', b).forEach(e => { e.onclick = () => { const [ty, v, , col, nm] = KIT[k][+e.dataset.i]; let add; if (ty.startsWith('CV')) { if (r.rows[2].some(t => /^CV/.test(t))) { snd().bad(); X.toast('コンベアは、1台までです', 1); return; } add = ['CV1::コンベア', `${free(ty.slice(3))}:${v}:端`]; } else { const id = free(ty), n = +id.replace(/\D/g, ''); add = [`${id}:${v}:${nm && n < 2 ? nm : ''}:${col === 1 ? (v === 'b' ? 'r' : PCOL[(n - 1) % 5]) : col === 2 ? PCOL[(n - 1) % 5] : ''}`.replace(/:+$/, '')]; } const R = r.rows[k].concat(add); if (width(R) > MAXW) { snd().bad(); X.toast('この段には、もう置けません。どれかを外してください', 1); return; } snd().drop(); r.rows[k] = R; X.modal(); reload(); }; }); }); }
+  function edit(k, i) {
+    const t = r.rows[k][i], d = Z.dev(t), cv = d.ty === 'CV', C = d.ty === 'PB' || d.ty === 'L'; X.modal(`<h2>${esc(d.id)}　${esc(TY[d.ty].n)}</h2>${cv ? '' : `<label class="fl1">名前<input type="text" id="nm" maxlength="6" value="${esc(d.nm)}" placeholder="なし"></label>`}${C ? `<div class="cols5" role="group" aria-label="色">${PCOL.map(c => `<button type="button" class="c-${c}${d.col === c ? ' on' : ''}" data-c="${c}" aria-label="${CN[c]}" aria-pressed="${d.col === c}"></button>`).join('')}</div>` : ''}${d.ty === 'T' ? `<label class="fl1">時間<input type="range" id="sec" min="1" max="10" value="${d.set}"><output>${d.set}秒</output></label>` : ''}<div class="row"><button type="button" class="btn stop" id="rm">外す</button><button type="button" class="btn" id="ok">決める</button></div>`, b => { let col = d.col; $$('[data-c]', b).forEach(e => { e.onclick = () => { snd().click(); col = e.dataset.c; $$('[data-c]', b).forEach(q => { q.classList.toggle('on', q === e); q.setAttribute('aria-pressed', q === e); }); }; }); const s = $('#sec', b); if (s) s.oninput = () => { $('output', b).textContent = s.value + '秒'; }; $('#rm', b).onclick = () => { snd().pick(); r.rows[k].splice(i, cv ? 2 : 1); if (!r.rows.flat().length) { r.rows[k].splice(i, 0, t); X.toast('1台は残してください', 1); return; } X.modal(); reload(); }; $('#ok', b).onclick = () => { snd().click(); if (!cv) { const n = $('#nm', b).value.trim().replace(/[:|\s]+/g, '_').slice(0, 6); r.rows[k][i] = `${d.id}:${d.ty === 'T' ? s.value : d.ty === 'MD' ? 'd' : d.v}:${n}:${col}`.replace(/:+$/, ''); } X.modal(); reload(); }; });
+  }
+  /* 配線表：表計算に貼れる形（タブ区切り）。線番は、つながりごとに振る */
+  function table() { const U = rig.S.nets(), N = new Map([[U(1), 'P'], [U(0), 'N']]), D = rig.S.dev, f = t => { const [d, q] = split(t); return D[d].ty === 'P' ? '＋24V' : D[d].ty === 'N' ? '0V' : `${d}-${mark(D[d], q)}`; }; return ['線番\tから\tまで', ...rig.W.map(w => { const k = U(rig.S.node[w.a]); if (!N.has(k)) N.set(k, String(N.size - 1)); return `${N.get(k)}\t${f(w.a)}\t${f(w.b)}`; })]; }
+  function menu() { const T = table(); X.modal(`<h2>${esc(r.n || '名前なし')}</h2><label class="fl1">名前<input type="text" id="nm" maxlength="20" value="${esc(r.n)}"></label><h3>配線表</h3>${rig.W.length ? `<div class="wtb"><table><tbody>${T.map((l, i) => `<tr>${l.split('\t').map(c => (i ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`)).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="lead0">まだ線がありません。</p>'}<div class="row">${rig.W.length ? '<button type="button" class="btn sec" id="cp">配線表をコピー</button><button type="button" class="btn sec" id="cl">線をぜんぶ外す</button>' : ''}<button type="button" class="btn" data-close>閉じる</button></div>`, b => { $('#nm', b).oninput = e => { r.n = e.target.value.trim(); S().save(); $('.nmb', view).textContent = r.n || '名前なし'; }; const c = $('#cp', b), l = $('#cl', b); if (c) c.onclick = () => { snd().click(); const t = T.join('\n'), ok = () => X.toast('コピーしました。表計算に貼りつけられます'), old = () => { const a = el('<textarea style="position:fixed;opacity:0"></textarea>'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); ok(); }; navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t).then(ok, old) : old(); }; if (l) l.onclick = () => { snd().drop(); X.modal(); rig.halt(); rig.put([]); }; }); }
+  tabs.forEach((b, i) => { b.onclick = () => { snd().click(); if (up && tab === i) { if (X.wide) return; if (tab === 1) { rig.tester('wire'); rig.halt(); tab = 0; } fit(0); draw(); state(); return; } tab = i; fit(1); rig.tester(i === 1 ? (rig.mode === 'ohm' ? 'ohm' : 'volt') : 'wire'); draw(); state(); }; });
+  act('pow').onclick = () => { snd().wake(); rig.drop(); X.running = true; rig.power(rig.S.on ? 0 : 1); }; act('undo').onclick = () => rig.undo(); act('menu').onclick = () => { snd().click(); menu(); }; $('.nmb', view).onclick = () => { snd().click(); menu(); };
+  draw(); state(); return Object.assign(cur1, { rig, shown: () => { fit(); if (!rig.W.length && !S().d.own) { S().d.own = 1; S().save(); X.toast('端子から端子へ、指でなぞると線がつながります'); } }, tick: ms => { const dt = ms / 1000; if (X.wide !== wd) { wd = X.wide; fit(0); draw(); } rig.tick(dt, X.running); if (sch) sch.tick(rig.S); meter(); }, off: () => rig.dispose() });
+};
+G.FREE = { SAMPLE, model, good, fromText };
+})(window);
