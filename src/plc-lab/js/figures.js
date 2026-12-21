@@ -6,7 +6,20 @@ const F = {};
 const svg = (w, h, s) => `<svg viewBox="0 0 ${w} ${h}" class="fsvg">${s}</svg>`;
 const tx = (x, y, t, c, a, s) => `<text x="${x}" y="${y}" class="${c || ''}" text-anchor="${a || 'middle'}"${s ? ` font-size="${s}"` : ''}>${t}</text>`;
 const lampS = (x, y, r, c, id) => `<circle cx="${x}" cy="${y}" r="${r}" class="lp ${c}" data-l="${id}"/>`;
-const hold = (b, f) => { const on = e => { e.preventDefault(); b.classList.add('dn'); try { b.setPointerCapture(e.pointerId); } catch (_) {} f(1); }, off = () => { if (b.classList.contains('dn')) { b.classList.remove('dn'); f(0); } }; b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); b.classList.add('dn'); f(1); } }); b.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') off(); }); b.addEventListener('contextmenu', e => e.preventDefault()); };
+/* 押している間だけ入るボタン。
+   PC：Shift＋クリック（または右クリック）で「押したまま」にし、もう一度クリックすると離す。マウスでも2つを同時に押せる。
+   b._hold から、キーボードの数字キーでも押せる */
+const LK = new Set();
+const hold = (b, f) => {
+  let lk = 0, skip = 0;
+  const dn = () => { if (!b.classList.contains('dn')) { b.classList.add('dn'); f(1); } }, rel = () => { if (b.classList.contains('dn')) { b.classList.remove('dn'); f(0); } };
+  const api = { down: () => { if (!lk) dn(); }, up: () => { if (!lk) rel(); }, locked: () => !!lk, toggle: () => lock(!lk), free: () => lock(0) };
+  const lock = v => { if (!!lk === !!v) return; lk = v ? 1 : 0; b.classList.toggle('lk', !!v); if (v) { LK.add(api); dn(); } else { LK.delete(api); rel(); } if (hold.onlock) hold.onlock(b, !!v); };
+  const on = e => { e.preventDefault(); if (e.shiftKey || e.button === 2) { skip = 1; api.toggle(); return; } if (lk) { skip = 1; lock(0); return; } skip = 0; try { b.setPointerCapture(e.pointerId); } catch (_) {} dn(); }, off = () => { if (skip) { skip = 0; return; } if (!lk) rel(); };
+  b._hold = api; b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
+  b.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); api.down(); } }); b.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') api.up(); }); b.addEventListener('contextmenu', e => e.preventDefault());
+};
+hold.free = () => [...LK].forEach(q => q.free());      // 画面を移るときは、押したままのボタンをすべて離す
 const cls = (e, c, v) => e.classList.toggle(c, !!v);
 
 F.relay = el => {

@@ -156,7 +156,7 @@ class Ladder {
     if (sel && this.o.edit) s += `<rect class="cur" x="${xB(sel.c) + 1}" y="${sel.r * rh + 1}" width="${(sel.c === n ? ow : cw) - 2}" height="${rh - 3}" rx="3"/>`;
     const head = r.head ? `<h4>${esc(r.head)}</h4>` : '';
     const empty = rungEmpty(r) && !sel;
-    box.innerHTML = `${head}<div class="rh"><span class="no">${i + 1}</span><span class="nt">${esc(r.note || '')}</span>${this.o.edit ? `<button type="button" class="more" data-act="menu" aria-label="回路${i + 1}の操作">⋯</button>` : ''}</div><div class="sc"><svg width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" role="img" aria-label="回路${i + 1}">${s}</svg>${empty && this.o.edit ? '<span class="ghost">ここをタップして接点を置く</span>' : ''}</div>`;
+    box.innerHTML = `${head}<div class="rh"><span class="no">${i + 1}</span><span class="nt">${esc(r.note || '')}</span>${this.o.edit ? `<button type="button" class="more" data-act="menu" aria-label="回路${i + 1}の操作">⋯</button>` : ''}</div><div class="sc"><svg width="${w}" height="${H}" viewBox="0 0 ${w} ${H}" role="img" aria-label="回路${i + 1}">${s}</svg>${empty && this.o.edit ? '<span class="ghost">ここをクリックして接点を置く</span>' : ''}</div>`;
     box.classList.toggle('sel', !!sel);
     /* 監視用の参照 */
     box.querySelectorAll('g[data-k]').forEach(g => {

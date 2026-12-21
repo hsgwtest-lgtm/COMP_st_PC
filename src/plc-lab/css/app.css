@@ -221,3 +221,6 @@ body.wide #modal{align-items:center}body.wide .mbox{border-radius:12px}.mbox h2{
 
 .ctrl .ctl{margin:0}
 .les td.w,.les th{word-break:keep-all;overflow-wrap:break-word}   /* 短い語は途中で折らない */
+
+/* PC：押したままのボタン（Shift＋クリック） */
+.lk{outline:3px dashed var(--hi);outline-offset:2px}.k.lk{filter:brightness(.86);transform:translateY(1px)}

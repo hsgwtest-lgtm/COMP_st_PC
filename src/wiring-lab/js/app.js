@@ -1,7 +1,7 @@
 /* 配線実験室の本体：工場の設備ごとの画面、記録、起動。画面の枠は ../compj/shell.js */
 (function (G) {
 'use strict';
-const X = G.SHELL, { V, $, $$, el, esc, rich, icon } = X, Z = G.PUZ, T = G.TERMS, S = G.makeStore('wirelab1', () => ({ own: null, slots: [] })), APP = G.APP = { floor: null };
+const X = G.SHELL, { V, $, $$, el, esc, rich, icon } = X, Z = G.PUZ, T = G.TERMS, S = G.makeStore('pc-wirelab1', () => ({ own: null, slots: [] })), APP = G.APP = { floor: null };
 const NAME = { board: '学習モード', bench: '実習盤', cab: '制御盤', conv: 'コンベア', motor: 'モーター', tool: '電線と工具', pc: 'パソコン', shelf: '資料棚' };
 const snd = () => G.SND, open = m => { if (!APP.floor) { X.toast('この端末では3D表示を使えないため、実習盤を出せません', 1); return; } X.go('play', { m }); }, term = n => ['book', `Term ${n}　${T[n - 1].title}`, T[n - 1].sub, () => X.go('term', { n })];
 const cutBr = G.FIG.br;
@@ -27,7 +27,7 @@ function bench() {
 APP.store = S;
 X.start({
   name: '配線実験室', place: '工場', store: S, terms: T, stages: [['基礎', '電気の通り道を、線でつくる'], ['実践', 'リレーとタイマ、センサで、自動で動かす'], ['応用', 'モーターを安全に動かし、PLCにつなぐ']],
-  learn: '「読む」でしくみをつかみ、「実習」で盤に線を張り、「テスト」で確かめます。', taskLead: '3Dの盤で、端子から端子へ指でなぞると線がつながります。できたら「試運転」で、動きを確かめます。', taskIcon: icon('play'), openTask: open,
+  learn: '「読む」でしくみをつかみ、「実習」で盤に線を張り、「テスト」で確かめます。', taskLead: '3Dの盤で、端子から端子へドラッグすると線がつながります。できたら「試運転」で、動きを確かめます。', taskIcon: icon('play'), openTask: open,
   dock: [icon('play'), '実習', () => X.go('st', { id: 'bench' })], pins: NAME, enter: id => (id === 'pc' ? X.go('free') : X.go('st', { id })), onHome: () => APP.floor && APP.floor.home(),
   world: cv => { const F = APP.floor = new G.Floor(cv); return F.w; }, fig: G.FIG, lab: id => { if (id === 'free') return X.go('free'); if (NAME[id]) return X.go('st', { id }); open(Z.by(id)); },
   tick: (dt, on) => { const F = APP.floor; if (!F || X.covered || X.cur.name === 'play' || X.cur.name === 'rig') return; if (F.mode !== 'home') F.home(); F.tick(dt / 1000, on); }, runT: ['電源を入れました', '電源を切りました']

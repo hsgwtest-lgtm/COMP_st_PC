@@ -47,7 +47,7 @@ class Demo {
     for (const k in o.init || {}) this.sim.set(k, o.init[k]);
     this.sim.load(p); this.lad = new Ladder($('.ld', box), {}); this.lad.set(p);
     this.box = box; this.ac = 0; this.k = 0;
-    this.on = new Map(); this.off = new Map();      // 素早いタップでも、必ず数スキャンは押したことにする
+    this.on = new Map(); this.off = new Map();      // 素早いクリックでも、必ず数スキャンは押したことにする
     wire(box, (x, v) => { const s = this.sim; if (!pr.includes(x)) return s.set(x, v); if (this.sl) return this.sl.f.input(x, v); if (v) { this.on.set(x, s.ms); this.off.delete(x); s.set(x, 1); } else if (s.ms - this.on.get(x) < 50 && !o.slow) this.off.set(x, this.on.get(x) + 50); else s.set(x, 0); }, x => this.sim.on(x));
     if (o.sig) this.live = new G.CHART.Live($('canvas', box), o.sig, 10000);
     this.y = $$('[data-y]', box); this.d = $$('[data-d]', box); this.slow = { p: 0, i: 0 }; this.entry();

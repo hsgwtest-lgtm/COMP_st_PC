@@ -1,7 +1,7 @@
 /* ライン実験室の本体：工場の設備ごとの画面、記録、起動。画面の枠は ../compj/shell.js */
 (function (G) {
 'use strict';
-const X = G.SHELL, { V, $, $$, el, esc, rich, icon } = X, Z = G.PUZ, T = G.TERMS, S = G.makeStore('linelab1', () => ({ own: null, slots: [] })), APP = G.APP = { floor: null };
+const X = G.SHELL, { V, $, $$, el, esc, rich, icon } = X, Z = G.PUZ, T = G.TERMS, S = G.makeStore('pc-linelab1', () => ({ own: null, slots: [] })), APP = G.APP = { floor: null };
 const NAME = { board: '学習モード', line: '組立ライン', cell: 'U字ライン', shop: 'プレスと店', ship: '出荷場', pc: 'パソコン', cab: '制御盤', shelf: '資料棚' };
 const snd = () => G.SND, open = m => X.go('play', { m }), term = n => ['book', `Term ${n}　${T[n - 1].title}`, T[n - 1].sub, () => X.go('term', { n })];
 /* 実習の並び。合格した物にははんこ、次の1つには印をつける */

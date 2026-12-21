@@ -4,7 +4,7 @@
 //   ・見本の回路：エラーなく読み込め、60秒動かしてもロボットや実習機がぶつからない
 //   ・スーパースロー：巻き戻して1行ずつ計算し直しても、ふつうの実行と同じ結果になり、説明の文に欠けがない
 //   ・保存の形：回路を文字にして戻しても、同じ回路になる
-//   ・オフライン：index.html が読むファイルが、すべて sw.js の一覧にある
+//   ・1つのHTML：index.html が読むファイルが、すべてある（PC版）
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -86,10 +86,9 @@ for (const il of [...SAMPLES.map((s) => s.il), ...TERMS.flatMap((t) => t.m.flatM
   if (canon(PLC.unpack(PLC.pack(p))) !== canon(p)) ng('保存して戻すと回路が変わる', il.slice(0, 60));
 }
 
-const list = new Set([...read('sw.js').matchAll(/^ {2}'\.\/([^']*)',$/gm)].map((m) => m[1]));
-const need = [...read('index.html').matchAll(/(?:src|href)="\.\/([^"]+)"/g)].map((m) => m[1]).concat([...read('fonts/font.css').matchAll(/url\(\.\/([^)]+)\)/g)].map((m) => 'fonts/' + m[1]));
-for (const f of need) if (!list.has(f)) ng(`sw.js の一覧にない: ${f}`);
-for (const f of list) if (f && !fs.existsSync(path.join(root, f))) ng(`一覧にあるファイルがない: ${f}`);
+/* 1つのHTMLにまとめるファイル（PC版） */
+const list = new Set([...read('index.html').matchAll(/(?:src|href)="\.\/([^"]+)"/g)].map((m) => m[1]).concat([...read('fonts/font.css').matchAll(/url\(\.\/([^)]+)\)/g)].map((m) => 'fonts/' + m[1])));
+for (const f of list) if (!fs.existsSync(path.join(root, f))) ng(`index.html が読むファイルがない: ${f}`);
 
-console.log(`${TERMS.length}ターム・${n}課題・見本${SAMPLES.length}本・スローで計算し直した行${rows}・オフライン用${list.size}ファイル：${bad ? bad + '件の問題' : '問題なし'}`);
+console.log(`${TERMS.length}ターム・${n}課題・見本${SAMPLES.length}本・スローで計算し直した行${rows}・まとめる${list.size}ファイル：${bad ? bad + '件の問題' : '問題なし'}`);
 process.exit(bad ? 1 : 0);

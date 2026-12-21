@@ -3,7 +3,7 @@
 //   ・説明の順番：実習の文で使う言葉は、同じタームか、それより前の「読む」の文章（図だけは不可）で説明している
 //   ・確認テスト：正解の番号が正しく、同じ選択肢が重なっていない
 //   ・教材の図：本文が呼ぶ図が、すべて figures.js にある
-//   ・オフライン：index.html が読むファイルが、すべて sw.js の一覧にあり、一覧のファイルは実在する
+//   ・1つのHTML：index.html が読むファイルが、すべてある（PC版）
 //   ・共通の部品：PLC実験室の部品と同じである（compj/tools/same.mjs）
 import fs from 'fs';
 import path from 'path';
@@ -50,12 +50,10 @@ TERMS.forEach((t, i) => {
 });
 for (const f of figs) if (!seen.has(f)) ng(`図「${f}」を、どこでも使っていない`);
 
-/* ---- オフラインの一覧 ---- */
-const html = read('index.html'), sw = read('sw.js'), list = [...sw.matchAll(/^ {2}'([^']+)',/gm)].map((x) => x[1]);
-for (const [, u] of html.matchAll(/(?:src|href)="(\.[^"]+)"/g)) if (!list.includes(u)) ng('sw.js の一覧にない', u);
-for (const u of list) if (u !== './' && !fs.existsSync(path.join(root, u))) ng('一覧にあるのに、ファイルがない', u);
-for (const [, u] of read('fonts/font.css').matchAll(/url\(\.\/([^)]+)\)/g)) if (!list.includes('./fonts/' + u)) ng('sw.js の一覧にないフォント', u);
-if (!/APP_VERSION = '\d+\.\d+\.\d+'/.test(read('version.js'))) ng('version.js の形');
+/* ---- 1つのHTMLにまとめるファイル（PC版） ---- */
+const html = read('index.html'), list = [...html.matchAll(/(?:src|href)="(\.[^"]+)"/g)].map((x) => x[1]).concat([...read('fonts/font.css').matchAll(/url\(\.\/([^)]+)\)/g)].map((x) => './fonts/' + x[1]));
+for (const u of list) if (!fs.existsSync(path.join(root, u))) ng('index.html が読むファイルがない', u);
+if (!/APP_VERSION = 'PC \d+\.\d+\.\d+'/.test(read('version.js'))) ng('version.js の形');
 try { execFileSync(process.execPath, [path.join(root, '..', 'compj', 'tools', 'same.mjs')]); } catch (e) { ng('共通の部品', String(e.stdout)); }
 
 console.log(bad ? `${bad}件の問題` : `OK 実習${PUZ.P.length}・ターム${TERMS.length}・問題${TERMS.reduce((a, t) => a + t.q.length, 0)}・図${figs.size}・一覧${list.length}`);

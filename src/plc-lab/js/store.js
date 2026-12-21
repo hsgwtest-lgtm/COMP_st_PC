@@ -1,7 +1,7 @@
 /* 進みぐあいの保存：まず端末に、claude.ai ではさらにアカウントの保存場所にも */
 (function (G) {
 'use strict';
-const KEY = 'plclab1';
+const KEY = 'pc-plclab1';      // PC版の記録。スマホ版（plclab1）とは別
 const blank = () => ({ v: 1, at: 0, terms: {}, ms: {}, free: null, slots: [], last: 1, set: { snd: 1, light: '' } });
 const S = { d: blank(), ready: null };
 try { const t = localStorage.getItem(KEY); if (t) S.d = Object.assign(blank(), JSON.parse(t)); } catch (e) {}
@@ -29,7 +29,7 @@ S.link = async cb => {
     if (!G.claude || !G.claude.use) return;
     const [db, user] = await Promise.all([G.claude.use('db'), G.claude.use('user')]); if (!db || !user) return;
     const id = await user.id(); if (!id) return;
-    const ref = db.collection('data/users/' + id).doc('plclab'); let off = null, done = false;
+    const ref = db.collection('data/users/' + id).doc('pc-plclab'); let off = null, done = false;
     off = ref.onSnapshot(s => {
       if (done || (s.metadata && s.metadata.fromCache)) return; done = true;
       const was = s.exists ? JSON.parse(JSON.stringify(s.data())) : null;
